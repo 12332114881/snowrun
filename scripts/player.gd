@@ -1,15 +1,37 @@
 extends CharacterBody3D
 
-@export var speed: float = 8.5
-@export var jump_velocity: float = 6.5
+@export var speed: float = 9.0
+@export var jump_velocity: float = 6.8
 @export var trail_interval: float = 0.22
+@export var mouse_sensitivity: float = 0.003
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var waddle_time: float = 0.0
 var trail_timer: float = 0.0
 var is_dead: bool = false
+var yaw: float = 0.0
+var pitch: float = -0.35
 
 @onready var model: Node3D = $Model
+@onready var camera_pivot: Node3D = $CameraPivot
+
+func _ready() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		yaw -= event.relative.x * mouse_sensitivity
+		pitch = clamp(pitch - event.relative.y * mouse_sensitivity, -0.75, 0.15)
+		if camera_pivot:
+			camera_pivot.rotation.y = yaw
+			camera_pivot.rotation.x = pitch
+	elif event.is_action_pressed("ui_cancel"):
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		else:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not is_dead:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _physics_process(delta: float) -> void:
 	if is_dead:
@@ -22,21 +44,23 @@ func _physics_process(delta: float) -> void:
 		velocity.y = jump_velocity
 
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var direction := Vector3(input_dir.x, 0.0, input_dir.y).normalized()
+	# Also allow holding Left Mouse Button to run forward in the mouse direction
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and input_dir == Vector2.ZERO:
+		input_dir = Vector2(0, -1)
+
+	var basis := Basis(Vector3.UP, yaw)
+	var direction := (basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
 
 	if direction != Vector3.ZERO:
 		velocity.x = direction.x * speed
 		velocity.z = direction.z * speed
 		if model:
-			# Face movement direction
 			var target_angle := atan2(direction.x, direction.z)
 			model.rotation.y = lerp_angle(model.rotation.y, target_angle, 10.0 * delta)
-			# Waddle animation
 			waddle_time += delta * 12.0
 			model.rotation.z = sin(waddle_time) * 0.12
 			model.position.y = abs(sin(waddle_time)) * 0.12
 
-		# Spawn snow trail behind snowman
 		trail_timer += delta
 		if is_on_floor() and trail_timer >= trail_interval:
 			trail_timer = 0.0
@@ -66,7 +90,6 @@ func _spawn_trail_mark() -> void:
 	get_parent().add_child(mark)
 	mark.global_position = Vector3(global_position.x, 0.02, global_position.z)
 
-	# Fade out and free after 6 seconds
 	var tween := create_tween()
 	tween.tween_interval(4.5)
 	tween.tween_property(mark, "scale", Vector3(0.01, 1.0, 0.01), 1.5)

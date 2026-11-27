@@ -3,22 +3,28 @@ extends Node3D
 @onready var player: CharacterBody3D = $SnowmanPlayer
 @onready var score_label: Label = $HUD/ScoreLabel
 @onready var game_over_panel: Control = $HUD/GameOverPanel
+@onready var victory_panel: Control = $HUD/VictoryPanel
+@onready var victory_label: Label = $HUD/VictoryPanel/Label
+
+const FINISH_Z: float = -85.0
 
 var start_z: float = 0.0
 var best_distance: float = 0.0
-var is_game_over: bool = false
+var is_ended: bool = false
 
 func _ready() -> void:
 	start_z = player.global_position.z
 	game_over_panel.visible = false
+	victory_panel.visible = false
 	_build_street_environment()
+	_build_finish_gate()
 
 	for chaser in [$BrotherBlue, $BrotherGreen]:
 		if chaser:
 			chaser.player_caught.connect(_on_player_caught)
 
 func _process(_delta: float) -> void:
-	if is_game_over:
+	if is_ended:
 		if Input.is_key_pressed(KEY_R):
 			get_tree().reload_current_scene()
 		return
@@ -26,14 +32,66 @@ func _process(_delta: float) -> void:
 	var dist: float = max(0.0, start_z - player.global_position.z)
 	if dist > best_distance:
 		best_distance = dist
-	score_label.text = "SNOWRUN  |  Дистанция: %.1f м" % best_distance
+	var total_goal: float = abs(FINISH_Z - start_z)
+	score_label.text = "SNOWRUN  |  %.1f / %.0f м" % [best_distance, total_goal]
+
+	if player.global_position.z <= FINISH_Z:
+		_on_victory()
 
 func _on_player_caught() -> void:
-	if is_game_over:
+	if is_ended:
 		return
-	is_game_over = true
+	is_ended = true
 	player.is_dead = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	game_over_panel.visible = true
+
+func _on_victory() -> void:
+	if is_ended:
+		return
+	is_ended = true
+	player.is_dead = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	victory_label.text = "ПОБЕДА!\nТЫ УБЕЖАЛ ОТ БРАТЬЕВ!\nНажми R чтобы сыграть ещё раз"
+	victory_panel.visible = true
+
+func _build_finish_gate() -> void:
+	var pillar_mat := StandardMaterial3D.new()
+	pillar_mat.albedo_color = Color(0.95, 0.78, 0.2)
+	pillar_mat.metallic = 0.7
+	pillar_mat.roughness = 0.25
+
+	var glow_mat := StandardMaterial3D.new()
+	glow_mat.albedo_color = Color(0.3, 0.9, 1.0)
+	glow_mat.emission_enabled = true
+	glow_mat.emission = Color(0.25, 0.85, 1.0)
+	glow_mat.emission_energy_multiplier = 4.5
+
+	for side in [-1, 1]:
+		var p := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.35
+		cyl.bottom_radius = 0.4
+		cyl.height = 5.5
+		p.mesh = cyl
+		p.material_override = pillar_mat
+		add_child(p)
+		p.global_position = Vector3(side * 4.2, 2.75, FINISH_Z)
+
+	var arch := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(9.2, 0.9, 0.5)
+	arch.mesh = box
+	arch.material_override = glow_mat
+	add_child(arch)
+	arch.global_position = Vector3(0.0, 5.2, FINISH_Z)
+
+	var fl := OmniLight3D.new()
+	fl.light_color = Color(0.35, 0.9, 1.0)
+	fl.light_energy = 10.0
+	fl.omni_range = 18.0
+	add_child(fl)
+	fl.global_position = Vector3(0.0, 4.2, FINISH_Z)
 
 func _build_street_environment() -> void:
 	var lamp_mat := StandardMaterial3D.new()
@@ -52,8 +110,7 @@ func _build_street_environment() -> void:
 	var pine_mat := StandardMaterial3D.new()
 	pine_mat.albedo_color = Color(0.04, 0.16, 0.07)
 
-	# Streetlamps & Forest along Z from +6 to -80
-	for z_pos in range(4, -84, -8):
+	for z_pos in range(4, -92, -8):
 		for side in [-1, 1]:
 			var post := MeshInstance3D.new()
 			var cyl := CylinderMesh.new()
@@ -80,7 +137,6 @@ func _build_street_environment() -> void:
 			add_child(lt)
 			lt.global_position = Vector3(side * 3.8, 4.1, z_pos)
 
-			# Pine tree behind sidewalk
 			var tx: float = float(side) * randf_range(7.5, 13.0)
 			var tz: float = float(z_pos) + randf_range(-2.0, 2.0)
 			var tr := MeshInstance3D.new()
