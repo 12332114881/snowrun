@@ -4,9 +4,9 @@ extends Node3D
 # House: 3 floors (each 5m tall), 20m x 14m footprint
 # Items scattered across all 3 floors in different rooms
 
-const FLOOR_H: float = 5.0
-const W: float = 20.0
-const D: float = 14.0
+const FLOOR_H: float = 5.5
+const W: float = 32.0
+const D: float = 22.0
 
 # Item -> which lock it opens
 const LOCK_DATA = [
@@ -46,10 +46,10 @@ func _process(_delta: float) -> void:
 			get_tree().change_scene_to_file("res://scenes/main.tscn")
 		return
 
-	# Check if standing at exit door (floor 1 front)
+	# Check if standing at exit door (floor 0 front center)
 	var player: Node3D = get_tree().get_first_node_in_group("player")
 	if player and locks_opened >= total_locks:
-		if player.global_position.distance_to(Vector3(0, 0.5, D / 2.0 - 1.0)) < 2.5:
+		if player.global_position.distance_to(Vector3(0, 0.5, D / 2.0 - 1.0)) < 3.0:
 			_win()
 
 func collect_item(key: String, item_name: String) -> void:
@@ -217,80 +217,140 @@ func _add_room_divider(floor_idx: int, x_pos: float, z_range: Array, with_door_a
 func _build_house() -> void:
 	var warm := Color(1.0, 0.72, 0.38)
 	var cool := Color(0.65, 0.78, 1.0)
+	var sofa_mat := _make_mat(Color(0.5, 0.1, 0.1), 0.85)
+	var wood_mat := _make_mat(Color(0.28, 0.14, 0.06), 0.6)
+	var book_mat := _make_mat(Color(0.15, 0.25, 0.65), 0.75)
+	var book_mat2 := _make_mat(Color(0.65, 0.15, 0.15), 0.75)
+	var fire_mat := _make_mat(Color(1,0.45,0.05), 0.2, Color(1,0.4,0.05), 10.0)
+	var bed_mat  := _make_mat(Color(0.55, 0.72, 0.9), 0.85)
+	var rug_mat  := _make_mat(Color(0.65, 0.42, 0.22), 0.9)
+	var stone_mat := _make_mat(Color(0.3,0.3,0.32), 0.9)
+	var curtain_mat := _make_mat(Color(0.6, 0.18, 0.18), 0.85)
 
 	# 3 floors
 	for f in range(3):
 		_build_floor_slab(f)
 
-	# Top roof
-	var roof_mat := _make_mat(Color(0.88, 0.93, 0.98), 0.7)
-	_add_box(Vector3(0, 3 * FLOOR_H - 0.1, 0), Vector3(W + 1.5, 0.3, D + 1.0), roof_mat)
+	# Top roof (closed attic)
+	var roof_mat := _make_mat(Color(0.72, 0.68, 0.60), 0.8)
+	_add_box(Vector3(0, 3 * FLOOR_H - 0.1, 0), Vector3(W + 2.0, 0.4, D + 2.0), roof_mat)
 
-	# Stairs floor 0 → 1 and 1 → 2
+	# Stairs floor 0→1 and 1→2
 	_add_staircase(0)
 	_add_staircase(1)
 
-	# ── Floor 0 rooms ──
-	# Room divider: Hall | Kitchen (z-split at z = -1)
-	_add_room_divider(0, -2.0, [-D/2.0, D/2.0 - 2.0], with_door_at_z: -2.5)
-	# Room divider: Hall | Living room
-	_add_room_divider(0, 2.5, [-D/2.0, D/2.0 - 2.0], with_door_at_z: 1.5)
+	# ── Floor 0 room dividers ──
+	# Left wall (Hall | Kitchen) with door gap at z = -2
+	_add_room_divider(0, -4.0, [-D/2.0, D/2.0 - 2.0], with_door_at_z: -2.0)
+	# Right wall (Hall | Living room) with door gap at z = 2
+	_add_room_divider(0,  5.0, [-D/2.0, D/2.0 - 2.0], with_door_at_z:  2.0)
 
-	# ── Floor 1 rooms ──
-	_add_room_divider(1, 0.0, [-D/2.0, D/2.0], with_door_at_z: -1.0)
-	# ── Floor 2 rooms ──
-	_add_room_divider(2, -3.0, [-D/2.0, 2.0], with_door_at_z: -3.0)
-	_add_room_divider(2,  3.5, [-D/2.0, 2.0], with_door_at_z:  3.0)
+	# ── Floor 1 room divider: Library | Bedroom ──
+	_add_room_divider(1, 1.0, [-D/2.0, D/2.0], with_door_at_z: -1.5)
 
-	# Furniture mats
-	var sofa_mat := _make_mat(Color(0.5, 0.1, 0.1), 0.85)
-	var wood_mat := _make_mat(Color(0.28, 0.14, 0.06), 0.6)
-	var book_mat := _make_mat(Color(0.2, 0.3, 0.6), 0.75)
-	var fire_mat := _make_mat(Color(1,0.45,0.05), 0.2, Color(1,0.4,0.05), 8.0)
-	var bed_mat  := _make_mat(Color(0.65, 0.78, 0.9), 0.85)
+	# ── Floor 2 room dividers: 3 attic rooms ──
+	_add_room_divider(2, -4.5, [-D/2.0, D/2.0], with_door_at_z: -2.5)
+	_add_room_divider(2,  4.5, [-D/2.0, D/2.0], with_door_at_z:  3.5)
 
-	# ── Floor 0: Living room (right side) ──
-	_add_box(Vector3(5.5, 0.55, 2.0),  Vector3(3.0, 0.9, 1.3), sofa_mat) # sofa
-	_add_box(Vector3(5.5, 0.4, 0.2),   Vector3(1.4, 0.7, 0.9), wood_mat) # coffee table
-	_add_box(Vector3(9.6, 1.0, 0.0),   Vector3(0.5, 2.0, 2.5), _make_mat(Color(0.3,0.3,0.32), 0.9)) # fireplace
-	_add_box(Vector3(9.3, 0.4, 0.0),   Vector3(0.3, 0.7, 1.4), fire_mat) # fire glow
-	_add_light(Vector3(9.0, 1.5, 0.0), Color(1,0.6,0.2), 6.0, 10.0)
+	# ═══ FLOOR 0: Entry Hall ═══════════════════════════════
+	# Hat rack + coat hooks on front wall
+	_add_box(Vector3(-1.5, 1.4, D/2.0 - 0.5), Vector3(2.0, 0.08, 0.3), wood_mat)
+	_add_box(Vector3(1.5,  1.4, D/2.0 - 0.5), Vector3(2.0, 0.08, 0.3), wood_mat)
+	# Welcome rug
+	_add_box(Vector3(0.0, 0.05, D/2.0 - 2.5), Vector3(3.5, 0.06, 2.5), rug_mat)
+	# Ceiling lamp hall
+	_add_light(Vector3(0.0, 4.5, D/2.0 - 3.0), warm, 5.5, 12.0)
 
-	# ── Floor 0: Kitchen (left side) ──
-	_add_box(Vector3(-6.5, 0.55, -4.0), Vector3(5.5, 0.9, 1.0), wood_mat) # counter
-	_add_box(Vector3(-4.0, 0.75, 1.5),  Vector3(2.0, 1.1, 1.0), wood_mat) # dining table
-	_add_light(Vector3(-5.0, 3.5, 0.0), warm, 5.0, 10.0)
+	# ═══ FLOOR 0: Living Room (right, X: 5..W/2) ════════════
+	_add_box(Vector3(10.0, 0.55,  3.0), Vector3(5.0, 0.9, 1.4), sofa_mat)   # long sofa
+	_add_box(Vector3(10.0, 0.55, -1.0), Vector3(2.4, 0.9, 1.3), sofa_mat)   # side sofa
+	_add_box(Vector3(10.5, 0.42,  1.0), Vector3(2.0, 0.72, 1.3), wood_mat)  # coffee table
+	_add_box(Vector3(10.5, 0.42,  1.0), Vector3(2.1, 0.08, 1.4), rug_mat)   # rug under table
+	_add_box(Vector3(10.5, 0.4,  -4.0), Vector3(3.0, 1.2, 0.5), wood_mat)   # TV stand
+	# Fireplace on right outer wall
+	_add_box(Vector3(W/2.0 - 0.6, 1.4, 1.0),  Vector3(0.6, 2.8, 4.0), stone_mat)
+	_add_box(Vector3(W/2.0 - 0.9, 0.5, 1.0),  Vector3(0.5, 0.8, 2.5), fire_mat)
+	# Curtains on right wall
+	_add_box(Vector3(W/2.0 - 0.3, 2.5, -3.5), Vector3(0.2, 3.0, 1.2), curtain_mat)
+	_add_box(Vector3(W/2.0 - 0.3, 2.5,  5.0), Vector3(0.2, 3.0, 1.2), curtain_mat)
+	_add_light(Vector3(W/2.0 - 1.5, 1.8, 1.0), Color(1,0.55,0.15), 8.0, 10.0)  # fireplace glow
+	_add_light(Vector3(10.5, 4.5,  1.0), warm, 6.0, 14.0)
+	_add_light(Vector3(10.5, 4.5, -3.5), warm, 4.0, 10.0)
 
-	# ── Floor 1: Library (left) ──
-	for bx in range(5):
-		_add_box(Vector3(-8.5 + float(bx)*0.5, FLOOR_H + 2.0, -4.0), Vector3(0.4, 3.0, 0.3), book_mat)
-	_add_box(Vector3(-7.0, FLOOR_H + 0.55, 1.0), Vector3(2.5, 0.9, 1.5), wood_mat) # desk
-	_add_light(Vector3(-5.5, FLOOR_H + 3.5, -1.0), warm, 4.5, 10.0)
+	# ═══ FLOOR 0: Kitchen (left, X: -4..-W/2) ═══════════════
+	# Kitchen counter along back wall
+	_add_box(Vector3(-10.0, 0.6, -D/2.0 + 0.7), Vector3(10.0, 1.0, 1.4), wood_mat)
+	_add_box(Vector3(-10.0, 1.1, -D/2.0 + 0.7), Vector3(10.0, 0.08, 1.5), _make_mat(Color(0.78, 0.78, 0.78), 0.3)) # counter top
+	# Island
+	_add_box(Vector3(-10.0, 0.6,  2.0), Vector3(4.0, 1.0, 1.8), wood_mat)
+	# Dining table + chairs
+	_add_box(Vector3(-8.0,  0.72,  5.5), Vector3(3.5, 1.1, 2.0), wood_mat)
+	for cx in [-1.0, 1.0]:
+		_add_box(Vector3(-8.0 + cx * 2.4, 0.5, 5.5), Vector3(0.9, 0.85, 0.9), _make_mat(Color(0.4,0.22,0.1), 0.75))
+	# Window curtains on left wall
+	_add_box(Vector3(-W/2.0 + 0.3, 3.0, -3.0), Vector3(0.2, 3.5, 1.2), curtain_mat)
+	_add_box(Vector3(-W/2.0 + 0.3, 3.0,  5.0), Vector3(0.2, 3.5, 1.2), curtain_mat)
+	_add_light(Vector3(-10.0, 4.5, -D/2.0 + 2.5), warm, 6.0, 12.0)
+	_add_light(Vector3(-8.0,  4.5,  5.5),          warm, 5.0, 10.0)
 
-	# ── Floor 1: Master Bedroom (right) ──
-	_add_box(Vector3(6.0, FLOOR_H + 0.6, -1.5), Vector3(3.5, 1.0, 2.5), bed_mat)  # bed
-	_add_box(Vector3(4.0, FLOOR_H + 0.6, -4.5), Vector3(1.5, 1.0, 1.0), wood_mat) # nightstand
-	_add_light(Vector3(5.0, FLOOR_H + 3.5, -1.5), warm, 4.5, 9.0)
+	# ═══ FLOOR 1: Library (left, X < 1) ═════════════════════
+	# 4 tall bookshelves against back wall
+	for si in range(4):
+		var sx: float = -13.0 + float(si) * 4.0
+		_add_box(Vector3(sx, FLOOR_H + 2.5, -D/2.0 + 0.4), Vector3(3.2, 4.5, 0.6), wood_mat)
+		for row in range(6):
+			var col: Color = [Color(0.2,0.3,0.7), Color(0.7,0.2,0.2), Color(0.2,0.6,0.3), Color(0.6,0.5,0.1)][row % 4]
+			_add_box(Vector3(sx, FLOOR_H + 0.7 + float(row)*0.65, -D/2.0 + 0.35), Vector3(2.8, 0.55, 0.45), _make_mat(col, 0.75))
+	# Reading desk + lamp
+	_add_box(Vector3(-8.0, FLOOR_H + 0.6,  3.0), Vector3(3.5, 1.0, 1.8), wood_mat)
+	_add_box(Vector3(-8.0, FLOOR_H + 1.15, 3.0), Vector3(3.6, 0.07, 1.9), _make_mat(Color(0.2,0.55,0.2), 0.6))
+	_add_light(Vector3(-8.0, FLOOR_H + 2.0, 3.0), Color(1,0.9,0.6), 4.0, 7.0)  # desk lamp
+	# Reading chair
+	_add_box(Vector3(-4.5, FLOOR_H + 0.55, 1.5), Vector3(1.4, 0.9, 1.4), _make_mat(Color(0.3,0.5,0.3), 0.85))
+	_add_light(Vector3(-8.0, FLOOR_H + 4.5, 0.0),  warm, 5.5, 14.0)
+	_add_light(Vector3(-13.0, FLOOR_H + 4.5, 0.0), warm, 4.0, 11.0)
 
-	# ── Floor 2: Attic / Storage ──
-	_add_box(Vector3(-6.0, 2*FLOOR_H + 0.55, -4.0), Vector3(2.5, 0.9, 2.0), wood_mat) # crate
-	_add_box(Vector3(5.5,  2*FLOOR_H + 0.55, -3.5), Vector3(2.0, 1.2, 2.0), wood_mat) # chest
-	_add_box(Vector3(-6.0, 2*FLOOR_H + 1.6,  -4.0), Vector3(2.5, 0.9, 2.0), wood_mat) # crate stacked
-	_add_light(Vector3(0.0, 2*FLOOR_H + 3.0, 0.0), cool, 3.0, 14.0)
-	_add_light(Vector3(-6.0, 2*FLOOR_H + 2.5, -4.0), warm, 2.0, 7.0)
+	# ═══ FLOOR 1: Bedroom (right, X > 1) ════════════════════
+	# King bed
+	_add_box(Vector3(10.0, FLOOR_H + 0.65, -3.5), Vector3(5.0, 1.1, 3.5), bed_mat)
+	_add_box(Vector3(10.0, FLOOR_H + 1.6, -5.5),  Vector3(5.2, 1.4, 0.4), wood_mat)  # headboard
+	# Nightstands
+	_add_box(Vector3(7.0,  FLOOR_H + 0.65, -4.5), Vector3(1.2, 1.1, 1.0), wood_mat)
+	_add_box(Vector3(13.0, FLOOR_H + 0.65, -4.5), Vector3(1.2, 1.1, 1.0), wood_mat)
+	_add_light(Vector3(7.0, FLOOR_H + 1.6, -4.5), Color(1,0.75,0.4), 2.5, 5.0)  # nightstand lamps
+	_add_light(Vector3(13.0, FLOOR_H + 1.6, -4.5), Color(1,0.75,0.4), 2.5, 5.0)
+	# Wardrobe
+	_add_box(Vector3(13.5, FLOOR_H + 2.0, 5.0), Vector3(2.5, 3.5, 1.5), wood_mat)
+	# Bedroom rug
+	_add_box(Vector3(10.0, FLOOR_H + 0.05, -1.5), Vector3(6.0, 0.08, 5.0), rug_mat)
+	_add_light(Vector3(10.0, FLOOR_H + 4.5, -1.5), warm, 6.0, 14.0)
 
-	# Global lights per floor
-	_add_light(Vector3(5.5, 3.5, 2.0),  warm, 4.0, 12.0)
-	_add_light(Vector3(0.0, FLOOR_H + 3.5, 0.0), warm, 5.0, 14.0)
+	# ═══ FLOOR 2: Attic (3 sections) ════════════════════════
+	# Left section: storage crates
+	for ci in range(4):
+		_add_box(Vector3(-12.0 + float(ci) * 2.5, 2*FLOOR_H + 0.55, -7.0), Vector3(2.0, 0.9, 2.0), wood_mat)
+	for ci in range(2):
+		_add_box(Vector3(-12.0 + float(ci) * 2.5, 2*FLOOR_H + 1.5, -7.0), Vector3(2.0, 0.9, 2.0), wood_mat)
+	# Middle section: old furniture & junk
+	_add_box(Vector3(0.0, 2*FLOOR_H + 0.55, -4.0), Vector3(3.0, 1.0, 2.0), _make_mat(Color(0.5,0.4,0.3), 0.9))
+	_add_box(Vector3(0.0, 2*FLOOR_H + 0.55,  3.0), Vector3(2.0, 1.4, 1.5), wood_mat)
+	_add_box(Vector3(3.0, 2*FLOOR_H + 0.55,  0.0), Vector3(2.5, 0.8, 1.8), _make_mat(Color(0.4,0.3,0.25), 0.9))
+	# Right section: locked chest + tool rack
+	_add_box(Vector3(10.0, 2*FLOOR_H + 0.6,  -6.0), Vector3(2.5, 1.2, 2.0), _make_mat(Color(0.4,0.22,0.08), 0.6)) # wooden chest
+	_add_box(Vector3(13.0, 2*FLOOR_H + 2.5,   2.0), Vector3(0.4, 4.0, 3.5), wood_mat) # tool wall rack
+	# Attic lights (dim/spooky)
+	_add_light(Vector3(-10.0, 2*FLOOR_H + 3.5, -5.0), cool, 2.5, 12.0)
+	_add_light(Vector3(  0.0, 2*FLOOR_H + 3.5,  0.0), warm, 2.0, 11.0)
+	_add_light(Vector3( 10.0, 2*FLOOR_H + 3.5,  0.0), cool, 2.5, 12.0)
 
 func _spawn_items() -> void:
 	# Item spawn positions across all 3 floors
 	var item_spawns = [
-		{"key": "rusty_key",    "pos": Vector3(4.0, FLOOR_H + 0.9, -4.5),   "color": Color(0.85,0.65,0.1)},   # floor 1 nightstand
-		{"key": "wire_cutters", "pos": Vector3(-7.0, 0.9, -5.0),             "color": Color(0.75,0.8,0.85)},   # floor 0 kitchen
-		{"key": "crowbar",      "pos": Vector3(-5.5, 2*FLOOR_H + 0.9, -3.5),"color": Color(0.5,0.28,0.1)},    # floor 2 attic crate
-		{"key": "code_note",    "pos": Vector3(-6.5, FLOOR_H + 1.1, 1.5),   "color": Color(0.95,0.95,0.5)},   # floor 1 library desk
-		{"key": "battery",      "pos": Vector3(5.0, 2*FLOOR_H + 0.9, -3.0), "color": Color(0.2,0.9,0.3)},     # floor 2 chest
+		{"key": "rusty_key",    "pos": Vector3(7.0, FLOOR_H + 0.9, -4.8),    "color": Color(0.85,0.65,0.1)},   # floor 1 nightstand
+		{"key": "wire_cutters", "pos": Vector3(-11.0, 0.9, -D/2.0+2.5),      "color": Color(0.75,0.8,0.85)},   # floor 0 kitchen counter
+		{"key": "crowbar",      "pos": Vector3(13.0, 2*FLOOR_H + 0.9,  2.5), "color": Color(0.5,0.28,0.1)},    # floor 2 tool rack
+		{"key": "code_note",    "pos": Vector3(-8.0, FLOOR_H + 1.1,  3.2),   "color": Color(0.95,0.95,0.5)},   # floor 1 reading desk
+		{"key": "battery",      "pos": Vector3(10.0, 2*FLOOR_H + 0.9, -5.5), "color": Color(0.2,0.9,0.3)},     # floor 2 locked chest
 	]
 
 	for i in range(item_spawns.size()):
@@ -351,10 +411,10 @@ func _spawn_brothers() -> void:
 		b1_model.add_child(b1_mesh)
 	b1.add_child(b1_model)
 	add_child(b1)
-	b1.global_position = Vector3(-5.0, 0.5, 2.0)
+	b1.global_position = Vector3(-8.0, 0.5, 4.0)
 	b1.set("patrol_points", [
-		Vector3(-5.0, 0.5,  3.0), Vector3( 5.0, 0.5,  3.0),
-		Vector3( 5.0, 0.5, -4.0), Vector3(-5.0, 0.5, -4.0),
+		Vector3(-11.0, 0.5,  6.0), Vector3(10.0, 0.5,  6.0),
+		Vector3(10.0,  0.5, -6.0), Vector3(-11.0, 0.5, -6.0),
 	])
 	b1.player_caught.connect(caught)
 
@@ -376,9 +436,9 @@ func _spawn_brothers() -> void:
 		b2_model.add_child(b2_mesh)
 	b2.add_child(b2_model)
 	add_child(b2)
-	b2.global_position = Vector3(5.0, FLOOR_H + 0.5, 1.0)
+	b2.global_position = Vector3(5.0, FLOOR_H + 0.5, 2.0)
 	b2.set("patrol_points", [
-		Vector3(-8.0, FLOOR_H+0.5, -4.0), Vector3(8.0, FLOOR_H+0.5, -4.0),
-		Vector3(8.0, FLOOR_H+0.5,  3.0),  Vector3(-8.0, FLOOR_H+0.5,  3.0),
+		Vector3(-12.0, FLOOR_H+0.5, -6.0), Vector3(12.0, FLOOR_H+0.5, -6.0),
+		Vector3( 12.0, FLOOR_H+0.5,  6.0), Vector3(-12.0, FLOOR_H+0.5,  6.0),
 	])
 	b2.player_caught.connect(caught)
