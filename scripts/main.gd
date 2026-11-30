@@ -74,63 +74,74 @@ func _add_static_box(pos: Vector3, sz: Vector3, mat: Material = null) -> void:
 
 func _build_target_house() -> void:
 	var wall_mat := StandardMaterial3D.new()
-	wall_mat.albedo_color = Color(0.32, 0.18, 0.09)
+	wall_mat.albedo_color = Color(0.30, 0.16, 0.08)
 	wall_mat.roughness = 0.85
-
 	var roof_mat := StandardMaterial3D.new()
-	roof_mat.albedo_color = Color(0.92, 0.95, 0.99)
-	roof_mat.roughness = 0.7
-
+	roof_mat.albedo_color = Color(0.90, 0.94, 0.98)
+	roof_mat.roughness = 0.65
 	var win_mat := StandardMaterial3D.new()
 	win_mat.albedo_color = Color(1.0, 0.82, 0.4)
 	win_mat.emission_enabled = true
 	win_mat.emission = Color(1.0, 0.72, 0.28)
 	win_mat.emission_energy_multiplier = 5.0
+	var door_mat := StandardMaterial3D.new()
+	door_mat.albedo_color = Color(1.0, 0.78, 0.35)
+	door_mat.emission_enabled = true
+	door_mat.emission = Color(1.0, 0.70, 0.25)
+	door_mat.emission_energy_multiplier = 3.5
 
-	var door_glow_mat := StandardMaterial3D.new()
-	door_glow_mat.albedo_color = Color(1.0, 0.78, 0.35)
-	door_glow_mat.emission_enabled = true
-	door_glow_mat.emission = Color(1.0, 0.70, 0.25)
-	door_glow_mat.emission_energy_multiplier = 3.5
+	var fz := HOUSE_DOOR_Z        # front face Z
+	var hz := HOUSE_DOOR_Z - 11.0 # center Z
+	var hw := 16.0                 # half-width  (32m total)
+	var hd := 11.0                 # half-depth  (22m total)
+	var fh := 5.5                  # floor height
 
-	# House sits across Z = -85.5 to -95.5, X = -6 to +6, with open doorway at X in [-1.8, 1.8]
-	_add_static_box(Vector3(-3.9, 2.5, -85.5), Vector3(4.2, 5.0, 0.5), wall_mat)
-	_add_static_box(Vector3(3.9, 2.5, -85.5), Vector3(4.2, 5.0, 0.5), wall_mat)
-	_add_static_box(Vector3(0.0, 4.4, -85.5), Vector3(3.6, 1.2, 0.5), wall_mat)
-	_add_static_box(Vector3(0.0, 2.5, -95.5), Vector3(12.0, 5.0, 0.5), wall_mat)
-	_add_static_box(Vector3(-6.0, 2.5, -90.5), Vector3(0.5, 5.0, 10.0), wall_mat)
-	_add_static_box(Vector3(6.0, 2.5, -90.5), Vector3(0.5, 5.0, 10.0), wall_mat)
+	# Front wall — wide doorway [X in -2.4..2.4] stays open
+	_add_static_box(Vector3(-9.2, fh * 1.5, fz), Vector3(13.6, fh * 3, 0.5), wall_mat)
+	_add_static_box(Vector3( 9.2, fh * 1.5, fz), Vector3(13.6, fh * 3, 0.5), wall_mat)
+	_add_static_box(Vector3(0.0, 10.35, fz), Vector3(4.8, 12.3, 0.5), wall_mat)
+	# Side walls
+	_add_static_box(Vector3(-hw, fh * 1.5, hz), Vector3(0.5, fh * 3, hd * 2), wall_mat)
+	_add_static_box(Vector3( hw, fh * 1.5, hz), Vector3(0.5, fh * 3, hd * 2), wall_mat)
+	# Back wall
+	_add_static_box(Vector3(0.0, fh * 1.5, fz - hd * 2), Vector3(hw * 2, fh * 3, 0.5), wall_mat)
 
-	# Pitched snow roof (prism-like stacked slabs)
-	_add_static_box(Vector3(0.0, 5.4, -90.5), Vector3(13.2, 0.8, 11.2), roof_mat)
-	_add_static_box(Vector3(0.0, 6.2, -90.5), Vector3(9.0, 0.9, 10.6), roof_mat)
-	_add_static_box(Vector3(0.0, 7.0, -90.5), Vector3(4.5, 0.9, 10.0), roof_mat)
+	# 3-tier pitched snow roof
+	_add_static_box(Vector3(0.0, fh * 3 + 0.5, hz), Vector3(hw * 2 + 2.0, 0.6, hd * 2 + 1.5), roof_mat)
+	_add_static_box(Vector3(0.0, fh * 3 + 1.5, hz), Vector3(hw * 1.5,     1.2, hd * 2 + 0.5), roof_mat)
+	_add_static_box(Vector3(0.0, fh * 3 + 2.8, hz), Vector3(hw * 0.8,     1.6, hd * 2 - 1.0), roof_mat)
 
-	# Glowing front windows
-	for sx in [-3.8, 3.8]:
-		var w := MeshInstance3D.new()
-		var wb := BoxMesh.new()
-		wb.size = Vector3(1.6, 1.4, 0.15)
-		w.mesh = wb
-		w.material_override = win_mat
-		add_child(w)
-		w.global_position = Vector3(sx, 2.4, -85.2)
+	# Glowing windows: 3 on each side, 3 floors
+	for side in [-1, 1]:
+		for wi in range(3):
+			var wx: float = float(side) * (4.8 + float(wi) * 4.5)
+			for fl in range(3):
+				var wy: float = 2.6 + float(fl) * fh
+				var w := MeshInstance3D.new()
+				var wb := BoxMesh.new()
+				wb.size = Vector3(2.8, 2.2, 0.15)
+				w.mesh = wb
+				w.material_override = win_mat
+				add_child(w)
+				w.global_position = Vector3(wx, wy, fz)
 
-	# Warm glowing doorway floor & beacon light so player clearly sees where to run!
-	var entry_pad := MeshInstance3D.new()
-	var ep_box := BoxMesh.new()
-	ep_box.size = Vector3(3.4, 0.08, 2.5)
-	entry_pad.mesh = ep_box
-	entry_pad.material_override = door_glow_mat
-	add_child(entry_pad)
-	entry_pad.global_position = Vector3(0.0, 0.04, -86.2)
+	# Glowing door threshold
+	var pad := MeshInstance3D.new()
+	var pb := BoxMesh.new()
+	pb.size = Vector3(5.0, 0.1, 3.5)
+	pad.mesh = pb
+	pad.material_override = door_mat
+	add_child(pad)
+	pad.global_position = Vector3(0.0, 0.05, fz - 1.8)
 
-	var porch_light := OmniLight3D.new()
-	porch_light.light_color = Color(1.0, 0.75, 0.35)
-	porch_light.light_energy = 12.0
-	porch_light.omni_range = 20.0
-	add_child(porch_light)
-	porch_light.global_position = Vector3(0.0, 3.6, -84.2)
+	# Porch + side lights
+	for lx in [-12.0, 0.0, 12.0]:
+		var lt := OmniLight3D.new()
+		lt.light_color = Color(1.0, 0.75, 0.35)
+		lt.light_energy = 10.0
+		lt.omni_range = 20.0
+		add_child(lt)
+		lt.global_position = Vector3(lx, 5.5, fz - 0.5)
 
 func _build_impassable_forest_and_street() -> void:
 	# Invisible impassable collision walls along forest edges (X = -5.5 and +5.5) and behind start (Z = +12)

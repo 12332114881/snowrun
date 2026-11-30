@@ -29,7 +29,7 @@ script = ExtResource("1_interior")
 environment = SubResource("Environment_cozy")
 
 [node name="SnowmanPlayer" type="CharacterBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, D/2.0 - 2.0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 9.0)
 script = ExtResource("2_player")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="SnowmanPlayer"]

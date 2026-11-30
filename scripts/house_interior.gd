@@ -174,8 +174,8 @@ func _build_floor_slab(floor_idx: int) -> void:
 
 	if floor_idx == 0:
 		# Front wall with main door gap (X in [-1.8, 1.8], Z at D/2)
-		_add_wall(Vector3(-5.3, fy + FLOOR_H/2.0, D/2.0), Vector3(7.4, FLOOR_H, 0.3), wall_mat)
-		_add_wall(Vector3(5.3,  fy + FLOOR_H/2.0, D/2.0), Vector3(7.4, FLOOR_H, 0.3), wall_mat)
+		_add_wall(Vector3(-8.9, fy + FLOOR_H/2.0, D/2.0), Vector3(14.2, FLOOR_H, 0.3), wall_mat)
+		_add_wall(Vector3(8.9,  fy + FLOOR_H/2.0, D/2.0), Vector3(14.2, FLOOR_H, 0.3), wall_mat)
 		_add_wall(Vector3(0,    fy + FLOOR_H - 0.9, D/2.0), Vector3(3.6, 1.8, 0.3), wall_mat)
 		# Glowing door frame
 		var door_mat := _make_mat(Color(0.9,0.6,0.1), 0.4, Color(1.0,0.72,0.28), 3.0)
@@ -241,16 +241,16 @@ func _build_house() -> void:
 
 	# ── Floor 0 room dividers ──
 	# Left wall (Hall | Kitchen) with door gap at z = -2
-	_add_room_divider(0, -4.0, [-D/2.0, D/2.0 - 2.0], with_door_at_z: -2.0)
+	_add_room_divider(0, -4.0, [-D/2.0, D/2.0 - 2.0], -2.0)
 	# Right wall (Hall | Living room) with door gap at z = 2
-	_add_room_divider(0,  5.0, [-D/2.0, D/2.0 - 2.0], with_door_at_z:  2.0)
+	_add_room_divider(0,  5.0, [-D/2.0, D/2.0 - 2.0],  2.0)
 
 	# ── Floor 1 room divider: Library | Bedroom ──
-	_add_room_divider(1, 1.0, [-D/2.0, D/2.0], with_door_at_z: -1.5)
+	_add_room_divider(1, 1.0, [-D/2.0, D/2.0], -1.5)
 
 	# ── Floor 2 room dividers: 3 attic rooms ──
-	_add_room_divider(2, -4.5, [-D/2.0, D/2.0], with_door_at_z: -2.5)
-	_add_room_divider(2,  4.5, [-D/2.0, D/2.0], with_door_at_z:  3.5)
+	_add_room_divider(2, -4.5, [-D/2.0, D/2.0], -2.5)
+	_add_room_divider(2,  4.5, [-D/2.0, D/2.0],  3.5)
 
 	# ═══ FLOOR 0: Entry Hall ═══════════════════════════════
 	# Hat rack + coat hooks on front wall
@@ -370,15 +370,18 @@ func _spawn_items() -> void:
 		area.add_child(col)
 
 		var mesh_i := MeshInstance3D.new()
+		mesh_i.name = "MeshInstance3D"
 		var sph := SphereMesh.new()
 		sph.radius = 0.28
 		mesh_i.mesh = sph
 		area.add_child(mesh_i)
 
 		var lt := OmniLight3D.new()
+		lt.name = "OmniLight3D"
 		area.add_child(lt)
 
 		var label := Label3D.new()
+		label.name = "Label3D"
 		label.text = ldata["name"]
 		label.position = Vector3(0, 0.6, 0)
 		label.font_size = 32
